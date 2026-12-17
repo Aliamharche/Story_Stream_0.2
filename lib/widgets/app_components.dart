@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppBrand extends StatelessWidget {
   const AppBrand({super.key, this.compact = false});
@@ -11,18 +11,16 @@ class AppBrand extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          height: compact ? 34 : 40,
-          width: compact ? 34 : 40,
+          height: compact ? 38 : 44,
+          width: compact ? 38 : 44,
+          padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(13),
-            gradient: const LinearGradient(
-              colors: [Color(0xFF82B7FF), Color(0xFF70D8C8)],
-            ),
           ),
-          child: const Icon(
-            Icons.auto_stories_rounded,
-            color: Color(0xFF0B1020),
-            size: 21,
+          child: Image.asset(
+            'assets/images/story_stream_logo.png',
+            fit: BoxFit.contain,
           ),
         ),
         const SizedBox(width: 11),

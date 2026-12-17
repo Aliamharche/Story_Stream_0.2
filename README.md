@@ -31,13 +31,16 @@ The `StoryRepository` interface and `DemoStoryRepository` keep UI data access re
 
 ## Preview features
 
+- First launch has three steps: a product introduction, a scrollable privacy policy that must be accepted, and a mock sign-up/log-in page. The full policy remains available from Settings.
+- Onboarding completion and the accepted policy version are saved locally so the welcome flow does not repeat on every launch.
 - Discover/search by genre, featured and recommended stories, reading progress previews.
 - Reader with adjustable type size, line spacing, and night/paper/sepia palettes.
-- Audio controls and creator tools as UI previews; they do not play, upload, publish, or persist data.
+- Create stories with a title, synopsis, category, text/audio/hybrid format, story content, and mock or HTTPS media references. Draft and published-preview stories are held in memory for the current app session only.
+- Audio controls and mock media attachments are UI previews; they do not play, upload, or stream files.
 - Profile/history/creator dashboard previews and settings for light/dark mode, narration, creator notifications, and offline preferences.
-- Account access screen that does not request or store credentials.
+- Sign-up/log-in surfaces are mock-only and do not authenticate. Password input is obscured, cleared after submission, never sent, and never stored.
 
-Settings and preferences are held in memory only. Sample profile statistics and story progress are illustrative, not account data.
+Settings and preferences are held in memory only, except for onboarding completion and privacy-policy acceptance. Sample profile statistics and story progress are illustrative, not account data.
 
 ## Security boundaries
 

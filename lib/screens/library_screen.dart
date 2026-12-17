@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/story.dart';
 import '../widgets/app_components.dart';
@@ -26,9 +26,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final continueReading = widget.stories
         .where((story) => story.progress > 0)
         .toList(growable: false);
-    final shownStories = _selectedTab == 0
-        ? continueReading
-        : widget.stories.take(3).toList(growable: false);
+    final shownStories = _selectedTab == 0 ? continueReading : widget.stories;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(22, 24, 22, 28),

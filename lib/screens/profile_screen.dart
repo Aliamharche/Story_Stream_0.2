@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/story.dart';
 import '../widgets/app_components.dart';
@@ -34,8 +34,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     'Recommended',
   ];
 
-  List<Story> get _recentlyRead =>
-      widget.stories.where((story) => story.progress > 0).toList();
+  List<Story> get _recentlyRead => widget.stories
+      .where((story) => !story.isDraft && story.progress > 0)
+      .toList();
 
   @override
   Widget build(BuildContext context) {
@@ -196,7 +197,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _likesContent() {
-    final likedStories = widget.stories.take(3).toList(growable: false);
+    final likedStories = widget.stories
+        .where((story) => !story.isDraft)
+        .take(3)
+        .toList(growable: false);
     return Column(
       key: const ValueKey('likes-content'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -343,7 +347,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           spacing: 14,
           runSpacing: 18,
           children: [
-            for (final story in widget.stories)
+            for (final story in widget.stories.where((item) => !item.isDraft))
               StoryCard(
                 story: story,
                 compact: true,

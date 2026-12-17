@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/story.dart';
 
@@ -28,6 +28,7 @@ class StoryCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = _palettes[story.coverStyle % _palettes.length];
+    final coverUri = _safeCoverUri;
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: SizedBox(
@@ -36,15 +37,15 @@ class StoryCover extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: palette,
-                ),
-              ),
-            ),
+            if (coverUri != null)
+              Image.network(
+                coverUri.toString(),
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) =>
+                    _gradientCover(palette),
+              )
+            else
+              _gradientCover(palette),
             Positioned(
               right: -25,
               top: -40,
@@ -97,6 +98,31 @@ class StoryCover extends StatelessWidget {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Uri? get _safeCoverUri {
+    final value = story.coverUrl?.trim();
+    if (value == null || value.isEmpty) return null;
+    final uri = Uri.tryParse(value);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty) {
+      return null;
+    }
+    return uri;
+  }
+
+  Widget _gradientCover(List<Color> palette) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: palette,
         ),
       ),
     );
