@@ -1,10 +1,19 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../data/story_repository.dart';
 import '../models/story.dart';
 import '../widgets/app_components.dart';
+import '../widgets/story_cover.dart';
 
 class CreateStoryScreen extends StatefulWidget {
-  const CreateStoryScreen({super.key});
+  const CreateStoryScreen({
+    required this.repository,
+    required this.onStorySaved,
+    super.key,
+  });
+
+  final StoryRepository repository;
+  final ValueChanged<Story> onStorySaved;
 
   @override
   State<CreateStoryScreen> createState() => _CreateStoryScreenState();
@@ -15,23 +24,78 @@ class _CreateStoryScreenState extends State<CreateStoryScreen> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _synopsisController = TextEditingController();
   final TextEditingController _storyController = TextEditingController();
+  final TextEditingController _coverUrlController = TextEditingController();
+  final TextEditingController _audioUrlController = TextEditingController();
   String _category = 'Fantasy';
   StoryFormat _format = StoryFormat.text;
+  bool _useMockCover = true;
+  bool _useMockAudio = false;
 
   @override
   void dispose() {
     _titleController.dispose();
     _synopsisController.dispose();
     _storyController.dispose();
+    _coverUrlController.dispose();
+    _audioUrlController.dispose();
     super.dispose();
   }
 
-  void _prepareDraft() {
+  bool _isValidHttpsUrl(String value, {bool requiredUrl = false}) {
+    if (value.trim().isEmpty) return !requiredUrl;
+    final uri = Uri.tryParse(value.trim());
+    return uri != null &&
+        uri.scheme == 'https' &&
+        uri.host.isNotEmpty &&
+        uri.userInfo.isEmpty;
+  }
+
+  void _saveStory({required bool asDraft}) {
     if (!_formKey.currentState!.validate()) return;
+
+    final story = Story(
+      id: 'preview-${DateTime.now().microsecondsSinceEpoch}',
+      title: _titleController.text.trim(),
+      author: 'You · preview',
+      category: _category,
+      synopsis: _synopsisController.text.trim(),
+      content: _storyController.text.trim(),
+      format: _format,
+      minutes: (_storyController.text.trim().split(RegExp(r'\s+')).length / 180)
+          .ceil()
+          .clamp(1, 999),
+      rating: 0,
+      coverStyle: DateTime.now().millisecond % 6,
+      coverUrl: _useMockCover ? null : _coverUrlController.text.trim(),
+      audioUrl: _format == StoryFormat.text
+          ? null
+          : _useMockAudio
+          ? 'preview-attachment://sample-audio'
+          : _audioUrlController.text.trim(),
+      isDraft: asDraft,
+    );
+
+    widget.repository.addStory(story);
+    widget.onStorySaved(story);
+    _formKey.currentState!.reset();
+    _titleController.clear();
+    _synopsisController.clear();
+    _storyController.clear();
+    _coverUrlController.clear();
+    _audioUrlController.clear();
+    setState(() {
+      _category = 'Fantasy';
+      _format = StoryFormat.text;
+      _useMockCover = true;
+      _useMockAudio = false;
+    });
+
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
-          'Preview only: nothing was saved or sent to a creator service.',
+          asDraft
+              ? 'Draft saved locally for this preview.'
+              : 'Story published to this local preview.',
         ),
         behavior: SnackBarBehavior.floating,
       ),
@@ -41,6 +105,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final needsAudio = _format != StoryFormat.text;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(22, 24, 22, 34),
       child: Center(
@@ -65,9 +130,9 @@ class _CreateStoryScreenState extends State<CreateStoryScreen> {
               const SizedBox(height: 18),
               const DemoModeBanner(),
               const SizedBox(height: 19),
-              Row(
-                children: const [
-                  _StudioStat(label: 'Published', value: '—'),
+              const Row(
+                children: [
+                  _StudioStat(label: 'Published', value: 'Local preview'),
                   SizedBox(width: 10),
                   _StudioStat(label: 'Readers', value: '—'),
                   SizedBox(width: 10),
@@ -76,8 +141,8 @@ class _CreateStoryScreenState extends State<CreateStoryScreen> {
               ),
               const SizedBox(height: 21),
               const SectionHeading(
-                title: 'Start a story',
-                subtitle: 'Drafting is local to this screen only',
+                title: 'Create a story',
+                subtitle: 'Save a draft or publish to your local preview',
               ),
               const SizedBox(height: 13),
               Form(
@@ -86,6 +151,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen> {
                   children: [
                     TextFormField(
                       controller: _titleController,
+                      onChanged: (_) => setState(() {}),
                       maxLength: 80,
                       decoration: const InputDecoration(
                         labelText: 'Story title',
@@ -104,16 +170,20 @@ class _CreateStoryScreenState extends State<CreateStoryScreen> {
                       minLines: 2,
                       maxLines: 3,
                       decoration: const InputDecoration(
-                        labelText: 'Short description',
+                        labelText: 'Synopsis',
                         hintText: 'What makes this world worth visiting?',
                         alignLabelWithHint: true,
                       ),
+                      validator: (value) =>
+                          value == null || value.trim().length < 10
+                          ? 'Add a short synopsis (at least 10 characters).'
+                          : null,
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       initialValue: _category,
                       decoration: const InputDecoration(
-                        labelText: 'Genre',
+                        labelText: 'Category',
                         prefixIcon: Icon(Icons.category_outlined),
                       ),
                       items: const [
@@ -157,18 +227,20 @@ class _CreateStoryScreenState extends State<CreateStoryScreen> {
                           ChoiceChip(
                             label: Text(format.label),
                             selected: _format == format,
-                            onSelected: (_) => setState(() => _format = format),
+                            onSelected: (_) => setState(() {
+                              _format = format;
+                            }),
                           ),
                       ],
                     ),
                     const SizedBox(height: 14),
                     TextFormField(
                       controller: _storyController,
-                      minLines: 7,
-                      maxLines: 12,
-                      maxLength: 6000,
+                      minLines: 5,
+                      maxLines: 10,
+                      maxLength: 12000,
                       decoration: const InputDecoration(
-                        labelText: 'Opening chapter',
+                        labelText: 'Story content',
                         hintText: 'Begin anywhere. The reader will follow.',
                         alignLabelWithHint: true,
                       ),
@@ -178,20 +250,154 @@ class _CreateStoryScreenState extends State<CreateStoryScreen> {
                           : null,
                     ),
                     const SizedBox(height: 14),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: _prepareDraft,
-                        icon: const Icon(Icons.edit_note_rounded),
-                        label: const Text('Preview draft'),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Cover art',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        ChoiceChip(
+                          label: const Text('Mock cover'),
+                          selected: _useMockCover,
+                          onSelected: (_) => setState(() {
+                            _useMockCover = true;
+                          }),
+                        ),
+                        ChoiceChip(
+                          label: const Text('Cover URL'),
+                          selected: !_useMockCover,
+                          onSelected: (_) => setState(() {
+                            _useMockCover = false;
+                          }),
+                        ),
+                      ],
+                    ),
+                    if (!_useMockCover) ...[
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _coverUrlController,
+                        keyboardType: TextInputType.url,
+                        decoration: const InputDecoration(
+                          labelText: 'HTTPS cover image URL',
+                          prefixIcon: Icon(Icons.image_outlined),
+                        ),
+                        validator: (value) =>
+                            !_isValidHttpsUrl(value ?? '', requiredUrl: true)
+                            ? 'Use a valid HTTPS image URL.'
+                            : null,
+                      ),
+                    ],
+                    if (needsAudio) ...[
+                      const SizedBox(height: 16),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Audio attachment',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          ChoiceChip(
+                            label: const Text('Mock audio attachment'),
+                            selected: _useMockAudio,
+                            onSelected: (_) => setState(() {
+                              _useMockAudio = true;
+                            }),
+                          ),
+                          ChoiceChip(
+                            label: const Text('Audio URL'),
+                            selected: !_useMockAudio,
+                            onSelected: (_) => setState(() {
+                              _useMockAudio = false;
+                            }),
+                          ),
+                        ],
+                      ),
+                      if (!_useMockAudio) ...[
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _audioUrlController,
+                          keyboardType: TextInputType.url,
+                          decoration: const InputDecoration(
+                            labelText: 'HTTPS audio URL',
+                            prefixIcon: Icon(Icons.audiotrack_rounded),
+                          ),
+                          validator: (value) =>
+                              !_isValidHttpsUrl(value ?? '', requiredUrl: true)
+                              ? 'Use a valid HTTPS audio URL.'
+                              : null,
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      Text(
+                        'Audio links and mock attachments are preview metadata only; no file is uploaded or played.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 17),
+                    if (_titleController.text.trim().isNotEmpty)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: SizedBox(
+                          width: 170,
+                          child: StoryCover(
+                            story: Story(
+                              id: 'live-preview',
+                              title: _titleController.text.trim(),
+                              author: 'You · preview',
+                              category: _category,
+                              synopsis: _synopsisController.text.trim(),
+                              content: _storyController.text,
+                              format: _format,
+                              minutes: 1,
+                              rating: 0,
+                              coverStyle: 2,
+                              coverUrl: _useMockCover
+                                  ? null
+                                  : _coverUrlController.text.trim(),
+                            ),
+                            height: 130,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => _saveStory(asDraft: true),
+                            icon: const Icon(Icons.save_outlined),
+                            label: const Text('Save draft'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: () => _saveStory(asDraft: false),
+                            icon: const Icon(Icons.publish_rounded),
+                            label: const Text('Publish preview'),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 14),
               const PreviewNotice(
-                message: 'Creator publishing, audio uploads, purchases, and payouts have no documented backend contract. The draft stays in this screen and is never uploaded.',
+                message: 'Drafts and published stories exist only in this app session and are never uploaded. The mock audio attachment is a label, not a playable file.',
               ),
             ],
           ),
@@ -217,11 +423,14 @@ class _StudioStat extends StatelessWidget {
             children: [
               Text(
                 value,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
                   color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w800,
                 ),
               ),
+              const SizedBox(height: 4),
               Text(
                 label,
                 textAlign: TextAlign.center,

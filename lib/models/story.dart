@@ -21,6 +21,10 @@ class Story {
     required this.coverStyle,
     this.progress = 0,
     this.isFeatured = false,
+    this.content = '',
+    this.coverUrl,
+    this.audioUrl,
+    this.isDraft = false,
   });
 
   final String id;
@@ -34,6 +38,10 @@ class Story {
   final int coverStyle;
   final double progress;
   final bool isFeatured;
+  final String content;
+  final String? coverUrl;
+  final String? audioUrl;
+  final bool isDraft;
 
   String get durationLabel => '$minutes min';
 }

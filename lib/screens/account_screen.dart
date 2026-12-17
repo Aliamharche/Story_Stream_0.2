@@ -1,9 +1,42 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../widgets/app_components.dart';
 
-class AccountScreen extends StatelessWidget {
+class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
+
+  @override
+  State<AccountScreen> createState() => _AccountScreenState();
+}
+
+class _AccountScreenState extends State<AccountScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _isSignUp = true;
+  bool _isPasswordVisible = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _previewAccountAction() {
+    if (!_formKey.currentState!.validate()) return;
+    _passwordController.clear();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Mock flow only. No account, password, or token was created or saved.',
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,20 +59,16 @@ class AccountScreen extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
                       height: 68,
                       width: 68,
+                      padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.primaryContainer,
+                        color: theme.colorScheme.surfaceContainerHighest,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(
-                        Icons.person_add_alt_1_rounded,
-                        size: 31,
-                        color: theme.colorScheme.primary,
-                      ),
+                      child: Image.asset('assets/images/story_stream_logo.png'),
                     ),
                     const SizedBox(height: 17),
                     Text(
@@ -51,31 +80,114 @@ class AccountScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'Account creation and sign-in are not wired up because the selected backend repository does not yet publish an API contract.',
+                      'Preview the sign-up and log-in screens. The selected backend has no documented authentication routes.',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         height: 1.5,
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 17),
                     const PreviewNotice(
-                      message: 'This screen does not collect email addresses, passwords, passkeys, or other credentials. Passkeys prove account ownership; SQL injection is prevented by parameterized server-side database access.',
+                      message: 'Mock flow only. Passwords are never stored or sent, and no account or authentication token is created.',
                     ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.explore_rounded),
-                        label: const Text('Continue exploring preview'),
+                    const SizedBox(height: 15),
+                    SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(value: true, label: Text('Sign up')),
+                        ButtonSegment(value: false, label: Text('Log in')),
+                      ],
+                      selected: {_isSignUp},
+                      onSelectionChanged: (selection) {
+                        setState(() => _isSignUp = selection.first);
+                      },
+                    ),
+                    const SizedBox(height: 13),
+                    Form(
+                      key: _formKey,
+                      child: Column(
+                        children: [
+                          if (_isSignUp) ...[
+                            TextFormField(
+                              controller: _nameController,
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(
+                                labelText: 'Name',
+                                prefixIcon: Icon(Icons.person_outline_rounded),
+                              ),
+                              validator: (value) =>
+                                  _isSignUp &&
+                                      (value == null || value.trim().isEmpty)
+                                  ? 'Enter a display name for the mock form.'
+                                  : null,
+                            ),
+                            const SizedBox(height: 10),
+                          ],
+                          TextFormField(
+                            controller: _emailController,
+                            keyboardType: TextInputType.emailAddress,
+                            autofillHints: const [],
+                            decoration: const InputDecoration(
+                              labelText: 'Email',
+                              prefixIcon: Icon(Icons.mail_outline_rounded),
+                            ),
+                            validator: (value) =>
+                                value == null || !value.contains('@')
+                                ? 'Enter an email-shaped value for the mock form.'
+                                : null,
+                          ),
+                          const SizedBox(height: 10),
+                          TextFormField(
+                            controller: _passwordController,
+                            obscureText: !_isPasswordVisible,
+                            autofillHints: const [],
+                            decoration: InputDecoration(
+                              labelText: 'Password',
+                              helperText:
+                                  'Temporary mock field; cleared after submit.',
+                              prefixIcon: const Icon(
+                                Icons.lock_outline_rounded,
+                              ),
+                              suffixIcon: IconButton(
+                                tooltip: _isPasswordVisible
+                                    ? 'Hide password'
+                                    : 'Show password',
+                                onPressed: () => setState(() {
+                                  _isPasswordVisible = !_isPasswordVisible;
+                                }),
+                                icon: Icon(
+                                  _isPasswordVisible
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined,
+                                ),
+                              ),
+                            ),
+                            validator: (value) => value == null || value.isEmpty
+                                ? 'Enter any value to preview the mock flow.'
+                                : null,
+                          ),
+                          const SizedBox(height: 15),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              onPressed: _previewAccountAction,
+                              child: Text(
+                                _isSignUp
+                                    ? 'Create preview account'
+                                    : 'Log in to preview',
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 9),
                     Text(
-                      'No account or authentication token was created.',
+                      'Passkeys authenticate users; they do not prevent SQL injection. SQL injection prevention belongs on the server, using parameterized database queries.',
+                      textAlign: TextAlign.center,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
+                        height: 1.4,
                       ),
                     ),
                   ],

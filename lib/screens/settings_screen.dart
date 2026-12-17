@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/api_configuration.dart';
 import '../widgets/app_components.dart';
@@ -8,12 +8,14 @@ class SettingsScreen extends StatefulWidget {
     required this.isDark,
     required this.onThemeModeChanged,
     required this.apiConfiguration,
+    required this.onOpenPrivacyPolicy,
     super.key,
   });
 
   final bool isDark;
   final ValueChanged<bool> onThemeModeChanged;
   final ApiConfiguration apiConfiguration;
+  final VoidCallback onOpenPrivacyPolicy;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -57,6 +59,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           const DemoModeBanner(),
           const SizedBox(height: 22),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.privacy_tip_outlined),
+              title: const Text('Privacy Policy'),
+              subtitle: const Text('Read the StoryStream policy'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: widget.onOpenPrivacyPolicy,
+            ),
+          ),
+          const SizedBox(height: 12),
           const _SettingsSectionTitle(
             icon: Icons.monetization_on_outlined,
             title: 'Monetization & creator dashboard',
@@ -293,10 +305,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 const Divider(height: 1, indent: 56),
-                ListTile(
-                  leading: const Icon(Icons.privacy_tip_outlined),
-                  title: const Text('Security boundary'),
-                  subtitle: const Text(
+                const ListTile(
+                  leading: Icon(Icons.security_rounded),
+                  title: Text('Security boundary'),
+                  subtitle: Text(
                     'Passkeys authenticate; SQL injection prevention belongs on the server.',
                   ),
                   isThreeLine: true,

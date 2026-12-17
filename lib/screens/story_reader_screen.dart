@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/story.dart';
 import '../widgets/app_components.dart';
@@ -122,6 +122,9 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isAudio = widget.story.format != StoryFormat.text;
+    final passage = widget.story.content.trim().isEmpty
+        ? _samplePassage
+        : widget.story.content.trim().split(RegExp(r'\n\s*\n'));
     return Scaffold(
       backgroundColor: _background,
       appBar: AppBar(
@@ -218,14 +221,16 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
                     const Divider(),
                     const SizedBox(height: 20),
                     Text(
-                      'Chapter 01 · The signal',
+                      widget.story.content.trim().isEmpty
+                          ? 'Chapter 01 · The signal'
+                          : 'Chapter 01',
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: _foreground,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 18),
-                    for (final paragraph in _samplePassage)
+                    for (final paragraph in passage)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 19),
                         child: Text(

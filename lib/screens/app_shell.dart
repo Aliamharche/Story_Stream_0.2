@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/api_configuration.dart';
 import '../data/story_repository.dart';
@@ -8,6 +8,7 @@ import 'account_screen.dart';
 import 'create_story_screen.dart';
 import 'discover_screen.dart';
 import 'library_screen.dart';
+import 'privacy_policy_screen.dart';
 import 'profile_screen.dart';
 import 'settings_screen.dart';
 import 'story_reader_screen.dart';
@@ -30,6 +31,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _selectedIndex = 0;
+  int _catalogRevision = 0;
   bool _isPreviewPlaying = false;
   final ApiConfiguration _apiConfiguration = ApiConfiguration.fromEnvironment();
 
@@ -58,9 +60,20 @@ class _AppShellState extends State<AppShell> {
           isDark: widget.isDark,
           onThemeModeChanged: widget.onThemeModeChanged,
           apiConfiguration: _apiConfiguration,
+          onOpenPrivacyPolicy: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const PrivacyPolicyScreen(),
+              ),
+            );
+          },
         ),
       ),
     );
+  }
+
+  void _onStorySaved(Story story) {
+    setState(() => _catalogRevision++);
   }
 
   @override
@@ -75,7 +88,11 @@ class _AppShellState extends State<AppShell> {
         stories: widget.repository.stories,
         onOpenStory: _openStory,
       ),
-      const CreateStoryScreen(),
+      CreateStoryScreen(
+        key: ValueKey(_catalogRevision),
+        repository: widget.repository,
+        onStorySaved: _onStorySaved,
+      ),
       ProfileScreen(
         stories: widget.repository.stories,
         onOpenSettings: _openSettings,

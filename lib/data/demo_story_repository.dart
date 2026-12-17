@@ -2,9 +2,9 @@ import '../models/story.dart';
 import 'story_repository.dart';
 
 class DemoStoryRepository implements StoryRepository {
-  const DemoStoryRepository();
+  DemoStoryRepository();
 
-  static const List<Story> _stories = [
+  static const List<Story> _sampleStories = [
     Story(
       id: 'glass-orbit',
       title: 'The Glass Orbit',
@@ -77,20 +77,30 @@ class DemoStoryRepository implements StoryRepository {
     ),
   ];
 
-  @override
-  List<Story> get stories => List.unmodifiable(_stories);
+  final List<Story> _userStories = [];
 
   @override
-  Story? get featuredStory => _stories.firstWhere(
+  List<Story> get stories =>
+      List.unmodifiable([..._userStories, ..._sampleStories]);
+
+  @override
+  void addStory(Story story) {
+    _userStories.removeWhere((existing) => existing.id == story.id);
+    _userStories.insert(0, story);
+  }
+
+  @override
+  Story? get featuredStory => _sampleStories.firstWhere(
     (story) => story.isFeatured,
-    orElse: () => _stories.first,
+    orElse: () => _sampleStories.first,
   );
 
   @override
   List<Story> search({String query = '', String category = 'All'}) {
     final normalizedQuery = query.trim().toLowerCase();
-    return _stories
+    return stories
         .where((story) {
+          if (story.isDraft) return false;
           final matchesCategory =
               category == 'All' || story.category == category;
           final searchable =
