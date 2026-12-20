@@ -93,12 +93,31 @@ void main() {
 
     expect(find.text('Chapter 01 · The signal'), findsOneWidget);
     expect(find.text('Customize reading'), findsOneWidget);
-    expect(find.textContaining('no audio stream is connected'), findsOneWidget);
+    expect(find.text('Generate narration'), findsOneWidget);
+    expect(
+      find.textContaining('Connect a Python voice service'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byTooltip('Reading appearance'));
     await tester.pumpAndSettle();
     expect(find.text('Reading appearance'), findsOneWidget);
     expect(find.textContaining('Text size'), findsOneWidget);
+    await tester.tapAt(const Offset(12, 12));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('story-like-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Liked'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('story-rating-4')));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Rate 4 out of 5'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('story-comment-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'A lovely story.');
+    await tester.tap(find.text('Post comment'));
+    await tester.pumpAndSettle();
+    expect(find.text('A lovely story.'), findsOneWidget);
   });
 
   testWidgets('shows the profile collection tabs', (tester) async {

@@ -1,3 +1,4 @@
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/story.dart';
@@ -15,7 +16,6 @@ class StoryCard extends StatefulWidget {
   final VoidCallback onTap;
   final bool compact;
 
-  @override
   @override
   State<StoryCard> createState() => _StoryCardState();
 }
@@ -129,7 +129,7 @@ class _StoryCardState extends State<StoryCard> {
           ),
         ),
       ),
-    );
+    ).animate().fadeIn(duration: 220.ms).slideY(begin: 0.025, duration: 220.ms);
   }
 }
 

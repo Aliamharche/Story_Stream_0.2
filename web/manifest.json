@@ -3,9 +3,9 @@
     "short_name": "StoryStream",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0B1423",
+    "theme_color": "#0B1423",
+    "description": "Discover, read, and listen to stories with StoryStream.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

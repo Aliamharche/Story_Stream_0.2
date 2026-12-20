@@ -1,10 +1,10 @@
 # StoryStream Flutter
 
-A responsive StoryStream client starter for **web, iOS, and Android**. The UI is inspired by the supplied midnight-blue and teal references and includes discovery/search, mixed-format story cards, a customizable reader, audio-player preview controls, a creator studio, a reader profile, and settings.
+A responsive StoryStream client for **web, iOS, and Android**. It includes discovery/search, mixed-format story cards, a customizable reader, local likes/ratings/comments, optional Python TTS narration, a creator studio, a reader profile, and settings.
 
 ## Run
 
-Install Flutter 3.13 or newer with the web, Android, or iOS toolchains you plan to use.
+Install Flutter 3.50 or newer with the web, Android, or iOS toolchains you plan to use.
 
 ```sh
 flutter pub get
@@ -17,7 +17,7 @@ Only the web, iOS, and Android platform folders are generated. iOS builds requir
 
 ## Backend status and configuration
 
-The selected backend source repository currently contains no API implementation or documented routes. The Flutter app therefore runs with **clearly labeled local preview stories**. It does not claim a live connection, call undocumented paths, or fake sign-in, purchases, playback, uploads, sync, or profile persistence.
+Story catalogs, account access, purchases, story publishing, and social data still use **clearly labeled local preview data**. Likes, ratings, comments, and onboarding consent are persisted only in device preferences. The separate Python voice service does document a TTS endpoint, which the app can call when configured.
 
 An optional base URL can be supplied for future integration:
 
@@ -25,7 +25,14 @@ An optional base URL can be supplied for future integration:
 flutter run -d chrome --dart-define=API_BASE_URL=https://your-api.example
 ```
 
-Do not use a production URL until the backend owner publishes its contract, deployment address, and authentication/security requirements. A configured URL only appears in Settings; no request is sent until the documented API client is implemented. Keep credentials and privileged keys out of the Flutter app.
+The existing `API_BASE_URL` setting remains informational for future story API integration; it does not call undocumented routes. Configure the Python voice API independently:
+
+```sh
+flutter run -d chrome \
+  --dart-define=VOICE_API_BASE_URL=http://localhost:8000
+```
+
+The client uses the documented `POST /api/v1/voice/text-to-speech` contract and requires the Python service to be running with its server-side `OPENAI_API_KEY`. It requests MP3 audio, validates the response, and plays only audio actually returned by the service. Missing configuration, network errors, HTTP errors, invalid audio, or text longer than the service's 4096-character limit are shown explicitly. For web, configure the Python service's CORS allowlist for the app origin. Do not put an OpenAI key in Flutter or pass it as a `dart-define`.
 
 The `StoryRepository` interface and `DemoStoryRepository` keep UI data access replaceable. When endpoint documentation becomes available, add a typed network implementation and tests against that contract rather than guessing routes.
 
@@ -33,20 +40,24 @@ The `StoryRepository` interface and `DemoStoryRepository` keep UI data access re
 
 - First launch has three steps: a product introduction, a scrollable privacy policy that must be accepted, and a mock sign-up/log-in page. The full policy remains available from Settings.
 - Onboarding completion and the accepted policy version are saved locally so the welcome flow does not repeat on every launch.
-- Discover/search by genre, featured and recommended stories, reading progress previews.
+- Discover/search by genre, featured and recommended stories, reading progress previews. Liked genres are ranked first with a simple, explainable local preference rule; this is not trained ML.
 - Reader with adjustable type size, line spacing, and night/paper/sepia palettes.
+- Like stories, leave a 1–5 personal rating, and add local comments capped at 300 whitespace-separated words per comment.
+- Generate and play real narration via the Python TTS API when configured and reachable. Story-attached audio URLs and mock attachments remain metadata only; they are not uploaded or played.
 - Create stories with a title, synopsis, category, text/audio/hybrid format, story content, and mock or HTTPS media references. Draft and published-preview stories are held in memory for the current app session only.
-- Audio controls and mock media attachments are UI previews; they do not play, upload, or stream files.
+- Story cards and interaction panels use restrained `flutter_animate` transitions alongside Flutter's built-in focus, hover, and page animations.
 - Profile/history/creator dashboard previews and settings for light/dark mode, narration, creator notifications, and offline preferences.
 - Sign-up/log-in surfaces are mock-only and do not authenticate. Password input is obscured, cleared after submission, never sent, and never stored.
 
-Settings and preferences are held in memory only, except for onboarding completion and privacy-policy acceptance. Sample profile statistics and story progress are illustrative, not account data.
+Settings and preferences are held in memory only, except for onboarding completion and privacy-policy acceptance. Sample profile statistics and story progress are illustrative, not account data. Interaction keys are local to the current install and are not synced with other users or devices.
 
 ## Security boundaries
 
 Passkeys authenticate a user; they do **not** prevent SQL injection. SQL injection prevention is a server-side responsibility: use parameterized queries or safe ORM bindings and enforce authorization on every protected operation. The client does not collect passwords or passkeys, and it must never ship database/service-role secrets.
 
-The backend repository currently has no API contract, so account creation, passkey enrollment, purchases/payments, creator publishing, voice services, and offline sync are intentionally not represented as working integrations.
+The Python TTS service requires `OPENAI_API_KEY` on its server. No Supabase key is needed for these local/demo features. If a future client-side Supabase integration is added, only the public anon/publishable key may be supplied using compile-time values such as `--dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...`, with strict Row Level Security policies. Never put a Supabase service-role key in the app; privileged database access belongs on a trusted server.
+
+Account creation, passkey enrollment, purchases/payments, server-side story publishing, cross-device social data, and offline sync are not connected.
 
 ## Checks
 
