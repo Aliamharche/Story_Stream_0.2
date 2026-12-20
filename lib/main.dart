@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/demo_story_repository.dart';
 import 'data/onboarding_preferences.dart';
+import 'data/story_interaction_store.dart';
 import 'screens/app_shell.dart';
 import 'screens/onboarding_screen.dart';
 import 'theme/app_theme.dart';
@@ -57,6 +58,7 @@ class _StoryStreamAppState extends State<StoryStreamApp> {
           }
           return AppShell(
             repository: _repository,
+            interactions: StoryInteractionStore(snapshot.data!),
             isDark: _themeMode == ThemeMode.dark,
             onThemeModeChanged: (isDark) {
               setState(() {

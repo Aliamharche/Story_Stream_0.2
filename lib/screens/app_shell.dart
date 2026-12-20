@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/api_configuration.dart';
 import '../data/story_repository.dart';
+import '../data/story_interaction_store.dart';
 import '../models/story.dart';
 import '../widgets/app_components.dart';
 import 'account_screen.dart';
@@ -16,12 +17,14 @@ import 'story_reader_screen.dart';
 class AppShell extends StatefulWidget {
   const AppShell({
     required this.repository,
+    required this.interactions,
     required this.isDark,
     required this.onThemeModeChanged,
     super.key,
   });
 
   final StoryRepository repository;
+  final StoryInteractionStore interactions;
   final bool isDark;
   final ValueChanged<bool> onThemeModeChanged;
 
@@ -42,10 +45,14 @@ class _AppShellState extends State<AppShell> {
     _NavigationItem('Profile', Icons.person_rounded),
   ];
 
-  void _openStory(Story story) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => StoryReaderScreen(story: story)),
+  Future<void> _openStory(Story story) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            StoryReaderScreen(story: story, interactions: widget.interactions),
+      ),
     );
+    if (mounted) setState(() {});
   }
 
   void _openAccount() {
@@ -81,6 +88,7 @@ class _AppShellState extends State<AppShell> {
     final pages = [
       DiscoverScreen(
         repository: widget.repository,
+        interactions: widget.interactions,
         onOpenStory: _openStory,
         onOpenAccount: _openAccount,
       ),

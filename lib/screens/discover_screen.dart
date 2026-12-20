@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/story_repository.dart';
+import '../data/story_interaction_store.dart';
+import '../data/story_recommendation_ranker.dart';
 import '../models/story.dart';
 import '../widgets/app_components.dart';
 import '../widgets/story_card.dart';
@@ -8,12 +10,14 @@ import '../widgets/story_card.dart';
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({
     required this.repository,
+    required this.interactions,
     required this.onOpenStory,
     required this.onOpenAccount,
     super.key,
   });
 
   final StoryRepository repository;
+  final StoryInteractionStore interactions;
   final ValueChanged<Story> onOpenStory;
   final VoidCallback onOpenAccount;
 
@@ -48,9 +52,13 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       query: _searchController.text,
       category: _selectedCategory,
     );
-    final recommendations = results
-        .where((story) => story.id != featured?.id)
-        .toList(growable: false);
+    final likedCategories = widget.interactions.likedCategories(
+      widget.repository.stories,
+    );
+    final recommendations = StoryRecommendationRanker.rank(
+      stories: results.where((story) => story.id != featured?.id),
+      likedCategories: likedCategories,
+    );
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(22, 18, 22, 30),
@@ -146,10 +154,14 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 const SizedBox(height: 30),
               SectionHeading(
                 title: _searchController.text.isEmpty
-                    ? 'Picked for you'
+                    ? likedCategories.isEmpty
+                          ? 'Picked for you'
+                          : 'Because you liked ${likedCategories.first}'
                     : 'Search results',
                 subtitle: _searchController.text.isEmpty
-                    ? 'A few worlds worth stepping into'
+                    ? likedCategories.isEmpty
+                          ? 'A few worlds worth stepping into'
+                          : 'Local preview ranking based on your liked genres'
                     : '${results.length} stories in this preview',
               ),
               const SizedBox(height: 16),
