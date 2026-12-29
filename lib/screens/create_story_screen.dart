@@ -30,6 +30,8 @@ class _CreateStoryScreenState extends State<CreateStoryScreen> {
   StoryFormat _format = StoryFormat.text;
   bool _useMockCover = true;
   bool _useMockAudio = false;
+  bool _isSaving = false;
+  StoryTitleStyle _titleStyle = StoryTitleStyle.balanced;
 
   @override
   void dispose() {
@@ -50,7 +52,8 @@ class _CreateStoryScreenState extends State<CreateStoryScreen> {
         uri.userInfo.isEmpty;
   }
 
-  void _saveStory({required bool asDraft}) {
+  Future<void> _saveStory({required bool asDraft}) async {
+    if (_isSaving) return;
     if (!_formKey.currentState!.validate()) return;
 
     final story = Story(
@@ -73,9 +76,25 @@ class _CreateStoryScreenState extends State<CreateStoryScreen> {
           ? 'preview-attachment://sample-audio'
           : _audioUrlController.text.trim(),
       isDraft: asDraft,
+      titleStyle: _titleStyle,
     );
 
-    widget.repository.addStory(story);
+    setState(() => _isSaving = true);
+    try {
+      await widget.repository.addStory(story);
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not save your story: $error'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        setState(() => _isSaving = false);
+      }
+      return;
+    }
+    if (!mounted) return;
     widget.onStorySaved(story);
     _formKey.currentState!.reset();
     _titleController.clear();
@@ -88,6 +107,8 @@ class _CreateStoryScreenState extends State<CreateStoryScreen> {
       _format = StoryFormat.text;
       _useMockCover = true;
       _useMockAudio = false;
+      _titleStyle = StoryTitleStyle.balanced;
+      _isSaving = false;
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -153,10 +174,28 @@ class _CreateStoryScreenState extends State<CreateStoryScreen> {
                       controller: _titleController,
                       onChanged: (_) => setState(() {}),
                       maxLength: 80,
-                      decoration: const InputDecoration(
+                      style: _titleStyle.applyTo(theme.textTheme.bodyLarge),
+                      decoration: InputDecoration(
                         labelText: 'Story title',
                         hintText: 'Give your story a name',
-                        prefixIcon: Icon(Icons.title_rounded),
+                        prefixIcon: const Icon(Icons.title_rounded),
+                        suffixIcon: PopupMenuButton<StoryTitleStyle>(
+                          key: const Key('story-title-style-menu'),
+                          tooltip: 'Choose title style',
+                          icon: const Icon(Icons.text_format_rounded),
+                          onSelected: (style) =>
+                              setState(() => _titleStyle = style),
+                          itemBuilder: (context) => [
+                            for (final style in StoryTitleStyle.values)
+                              PopupMenuItem(
+                                value: style,
+                                child: Text(
+                                  _titleStyleLabel(style),
+                                  style: style.applyTo(theme.textTheme.bodyLarge),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                       validator: (value) =>
                           value == null || value.trim().isEmpty
@@ -367,6 +406,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen> {
                               coverUrl: _useMockCover
                                   ? null
                                   : _coverUrlController.text.trim(),
+                              titleStyle: _titleStyle,
                             ),
                             height: 130,
                           ),
@@ -377,15 +417,19 @@ class _CreateStoryScreenState extends State<CreateStoryScreen> {
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: () => _saveStory(asDraft: true),
+                            onPressed: _isSaving
+                                ? null
+                                : () => _saveStory(asDraft: true),
                             icon: const Icon(Icons.save_outlined),
-                            label: const Text('Save draft'),
+                            label: Text(_isSaving ? 'Saving…' : 'Save draft'),
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: FilledButton.icon(
-                            onPressed: () => _saveStory(asDraft: false),
+                            onPressed: _isSaving
+                                ? null
+                                : () => _saveStory(asDraft: false),
                             icon: const Icon(Icons.publish_rounded),
                             label: const Text('Publish preview'),
                           ),
@@ -444,4 +488,11 @@ class _StudioStat extends StatelessWidget {
       ),
     );
   }
+
+  String _titleStyleLabel(StoryTitleStyle style) => switch (style) {
+    StoryTitleStyle.balanced => 'Balanced',
+    StoryTitleStyle.literary => 'Literary serif',
+    StoryTitleStyle.bold => 'Bold',
+    StoryTitleStyle.elegant => 'Elegant italic',
+  };
 }
