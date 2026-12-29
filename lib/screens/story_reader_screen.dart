@@ -35,8 +35,10 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
   bool _isAudioPreviewPlaying = false;
   bool _isGeneratingAudio = false;
   bool _isGeneratedAudioPlaying = false;
+  bool _isSavingReadingBackground = false;
   Uint8List? _generatedAudio;
   String? _voiceError;
+  String? _readingBackgroundError;
   late final VoiceApiClient _voiceClient;
   final AudioPlayer _audioPlayer = AudioPlayer();
   StreamSubscription<PlayerState>? _audioStateSubscription;
@@ -83,6 +85,9 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
   };
 
   void _openReadingSettings() {
+    final backgroundController = TextEditingController(
+      text: widget.interactions.readingBackgroundFor(widget.story.id) ?? '',
+    );
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -152,12 +157,174 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
                   updateSheet(() {});
                 },
               ),
+              const SizedBox(height: 18),
+              Text(
+                'Reading background image',
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                'HTTPS image URL. Saved only for this story on this device; text contrast stays protected by an overlay.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                key: const Key('reader-background-url'),
+                controller: backgroundController,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(
+                  labelText: 'Background image URL',
+                  hintText: 'https://example.com/image.jpg',
+                  prefixIcon: Icon(Icons.wallpaper_outlined),
+                ),
+                onChanged: (_) =>
+                    updateSheet(() => _readingBackgroundError = null),
+              ),
+              if (_readingBackgroundError != null) ...[
+                const SizedBox(height: 5),
+                Text(
+                  _readingBackgroundError!,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 10,
+                children: [
+                  FilledButton.icon(
+                    key: const Key('reader-background-save'),
+                    onPressed: _isSavingReadingBackground
+                        ? null
+                        : () async {
+                            final uri = safeHttpsImageUri(
+                              backgroundController.text,
+                            );
+                            if (uri == null) {
+                              updateSheet(() {
+                                _readingBackgroundError =
+                                    'Enter a valid HTTPS image URL.';
+                              });
+                              return;
+                            }
+                            updateSheet(() {
+                              _isSavingReadingBackground = true;
+                              _readingBackgroundError = null;
+                            });
+                            try {
+                              await widget.interactions.setReadingBackground(
+                                widget.story.id,
+                                uri.toString(),
+                              );
+                              if (!mounted || !context.mounted) return;
+                              setState(() {});
+                            } on Object catch (error) {
+                              updateSheet(() {
+                                _readingBackgroundError =
+                                    'Could not save this image: $error';
+                              });
+                            } finally {
+                              updateSheet(
+                                () => _isSavingReadingBackground = false,
+                              );
+                            }
+                          },
+                    icon: _isSavingReadingBackground
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.check_rounded),
+                    label: const Text('Save background'),
+                  ),
+                  if (widget.interactions.readingBackgroundFor(
+                        widget.story.id,
+                      ) !=
+                      null)
+                    TextButton.icon(
+                      key: const Key('reader-background-reset'),
+                      onPressed: _isSavingReadingBackground
+                          ? null
+                          : () async {
+                              try {
+                                await widget.interactions.setReadingBackground(
+                                  widget.story.id,
+                                  null,
+                                );
+                                backgroundController.clear();
+                                if (mounted) setState(() {});
+                                updateSheet(
+                                  () => _readingBackgroundError = null,
+                                );
+                              } on Object catch (error) {
+                                updateSheet(
+                                  () => _readingBackgroundError =
+                                      'Could not remove this image: $error',
+                                );
+                              }
+                            },
+                      icon: const Icon(Icons.restart_alt_rounded),
+                      label: const Text('Reset'),
+                    ),
+                ],
+              ),
               const SizedBox(height: 20),
             ],
           ),
         ),
       ),
+    ).whenComplete(backgroundController.dispose);
+  }
+
+  Future<void> _editComment(StoryComment comment) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _CommentComposerDialog(
+        initialText: comment.text,
+        title: 'Edit your comment',
+        submitLabel: 'Save changes',
+        onSubmit: (text) => widget.interactions.updateComment(
+          widget.story.id,
+          comment.id,
+          text,
+        ),
+      ),
     );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _deleteComment(StoryComment comment) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete comment?'),
+        content: const Text(
+          'This removes your comment from this device’s StoryStream preview.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const Key('confirm-delete-comment'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await widget.interactions.deleteComment(widget.story.id, comment.id);
+      if (mounted) setState(() {});
+    } on Object catch (error) {
+      if (mounted) _showMessage('Could not delete comment: $error');
+    }
   }
 
   Future<void> _toggleLike() async {
@@ -194,6 +361,7 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
         },
       ),
     );
+    if (mounted) setState(() {});
   }
 
   Future<void> _generateAudio(String text) async {
@@ -249,9 +417,11 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
               widget.story.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: _foreground,
-                fontWeight: FontWeight.w700,
+              style: widget.story.titleStyle.applyTo(
+                theme.textTheme.titleSmall?.copyWith(
+                  color: _foreground,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             Text(
@@ -275,146 +445,174 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
           ),
         ],
       ),
-      body: ColoredBox(
-        color: _background,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(22, 8, 22, 36),
-          children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const DemoModeBanner(),
-                    const SizedBox(height: 18),
-                    Center(
-                      child: SizedBox(
-                        width: 215,
-                        child: StoryCover(story: widget.story, height: 190),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (safeHttpsImageUri(
+                widget.interactions.readingBackgroundFor(widget.story.id),
+              )
+              case final backgroundUri?)
+            Image.network(
+              backgroundUri.toString(),
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  const SizedBox.shrink(),
+            ),
+          ColoredBox(color: _background.withValues(alpha: 0.86)),
+          ListView(
+            padding: const EdgeInsets.fromLTRB(22, 8, 22, 36),
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const DemoModeBanner(),
+                      const SizedBox(height: 18),
+                      Center(
+                        child: SizedBox(
+                          width: 215,
+                          child: StoryCover(story: widget.story, height: 190),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      widget.story.category.toUpperCase(),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: _muted,
-                        letterSpacing: 1.6,
-                        fontWeight: FontWeight.w700,
+                      const SizedBox(height: 20),
+                      Text(
+                        widget.story.category.toUpperCase(),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: _muted,
+                          letterSpacing: 1.6,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 7),
-                    Text(
-                      widget.story.title,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        color: _foreground,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'A preview by ${widget.story.author}',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: _muted,
-                      ),
-                    ),
-                    const SizedBox(height: 15),
-                    _StoryFeedback(
-                      story: widget.story,
-                      interactions: widget.interactions,
-                      onLike: _toggleLike,
-                      onRate: _setRating,
-                      onComment: _showCommentComposer,
-                    ),
-                    const SizedBox(height: 20),
-                    if (isAudio) ...[
-                      _AudioPreviewBar(
-                        isPlaying: _isAudioPreviewPlaying,
-                        onToggle: () => setState(() {
-                          _isAudioPreviewPlaying = !_isAudioPreviewPlaying;
-                        }),
-                        foreground: _foreground,
-                        muted: _muted,
-                      ),
-                      const SizedBox(height: 21),
-                    ],
-                    const Divider(),
-                    const SizedBox(height: 20),
-                    Text(
-                      widget.story.content.trim().isEmpty
-                          ? 'Chapter 01 · The signal'
-                          : 'Chapter 01',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: _foreground,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    for (final paragraph in passage)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 19),
-                        child: Text(
-                          paragraph,
-                          style: TextStyle(
-                            fontSize: _fontSize,
-                            height: _lineHeight,
+                      const SizedBox(height: 7),
+                      Text(
+                        widget.story.title,
+                        style: widget.story.titleStyle.applyTo(
+                          theme.textTheme.headlineSmall?.copyWith(
                             color: _foreground,
-                            letterSpacing: 0.1,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
-                    const SizedBox(height: 8),
-                    const PreviewNotice(
-                      message: 'This passage is preview copy. Full story content, playback, bookmarks, and reading progress are not connected to the backend.',
-                    ),
-                    const SizedBox(height: 16),
-                    _NarrationPanel(
-                      text: passage.join('\n\n'),
-                      isConfigured: _voiceClient.configuration.baseUri != null,
-                      isGenerating: _isGeneratingAudio,
-                      generatedAudio: _generatedAudio,
-                      isPlaying: _isGeneratedAudioPlaying,
-                      error: _voiceError,
-                      onGenerate: _generateAudio,
-                      onTogglePlayback: _playGeneratedAudio,
-                    ),
-                    const SizedBox(height: 20),
-                    _CommentsSection(
-                      comments: widget.interactions.commentsFor(
-                        widget.story.id,
+                      const SizedBox(height: 5),
+                      Text(
+                        'A preview by ${widget.story.author}',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: _muted,
+                        ),
                       ),
-                      onAddComment: _showCommentComposer,
-                    ),
-                    const SizedBox(height: 18),
-                    Center(
-                      child: OutlinedButton.icon(
-                        onPressed: _openReadingSettings,
-                        icon: const Icon(Icons.tune_rounded),
-                        label: const Text('Customize reading'),
+                      const SizedBox(height: 15),
+                      _StoryFeedback(
+                        story: widget.story,
+                        interactions: widget.interactions,
+                        onLike: _toggleLike,
+                        onRate: _setRating,
+                        onComment: _showCommentComposer,
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 20),
+                      if (isAudio) ...[
+                        _AudioPreviewBar(
+                          isPlaying: _isAudioPreviewPlaying,
+                          onToggle: () => setState(() {
+                            _isAudioPreviewPlaying = !_isAudioPreviewPlaying;
+                          }),
+                          foreground: _foreground,
+                          muted: _muted,
+                        ),
+                        const SizedBox(height: 21),
+                      ],
+                      const Divider(),
+                      const SizedBox(height: 20),
+                      Text(
+                        widget.story.content.trim().isEmpty
+                            ? 'Chapter 01 · The signal'
+                            : 'Chapter 01',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: _foreground,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      for (final paragraph in passage)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 19),
+                          child: Text(
+                            paragraph,
+                            style: TextStyle(
+                              fontSize: _fontSize,
+                              height: _lineHeight,
+                              color: _foreground,
+                              letterSpacing: 0.1,
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 8),
+                      const PreviewNotice(
+                        message: 'This passage is preview copy. Full story content, playback, bookmarks, and reading progress are not connected to the backend.',
+                      ),
+                      const SizedBox(height: 16),
+                      _NarrationPanel(
+                        text: passage.join('\n\n'),
+                        isConfigured:
+                            _voiceClient.configuration.baseUri != null,
+                        isGenerating: _isGeneratingAudio,
+                        generatedAudio: _generatedAudio,
+                        isPlaying: _isGeneratedAudioPlaying,
+                        error: _voiceError,
+                        onGenerate: _generateAudio,
+                        onTogglePlayback: _playGeneratedAudio,
+                      ),
+                      const SizedBox(height: 20),
+                      _CommentsSection(
+                        comments: widget.interactions.commentsFor(
+                          widget.story.id,
+                        ),
+                        onAddComment: _showCommentComposer,
+                        onEditComment: _editComment,
+                        onDeleteComment: _deleteComment,
+                      ),
+                      const SizedBox(height: 18),
+                      Center(
+                        child: OutlinedButton.icon(
+                          onPressed: _openReadingSettings,
+                          icon: const Icon(Icons.tune_rounded),
+                          label: const Text('Customize reading'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }
 }
 
 class _CommentComposerDialog extends StatefulWidget {
-  const _CommentComposerDialog({required this.onSubmit});
+  const _CommentComposerDialog({
+    required this.onSubmit,
+    this.initialText = '',
+    this.title = 'Add a comment',
+    this.submitLabel = 'Post comment',
+  });
 
   final Future<void> Function(String text) onSubmit;
+  final String initialText;
+  final String title;
+  final String submitLabel;
 
   @override
   State<_CommentComposerDialog> createState() => _CommentComposerDialogState();
 }
 
 class _CommentComposerDialogState extends State<_CommentComposerDialog> {
-  final TextEditingController _controller = TextEditingController();
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialText,
+  );
   bool _isSubmitting = false;
   String? _error;
 
@@ -448,7 +646,7 @@ class _CommentComposerDialogState extends State<_CommentComposerDialog> {
         wordCount > 0 && wordCount <= maxCommentWords && !_isSubmitting;
     final theme = Theme.of(context);
     return AlertDialog(
-      title: const Text('Add a comment'),
+      title: Text(widget.title),
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(
@@ -499,7 +697,7 @@ class _CommentComposerDialogState extends State<_CommentComposerDialog> {
         ),
         FilledButton(
           onPressed: isValid ? _submit : null,
-          child: Text(_isSubmitting ? 'Saving…' : 'Post comment'),
+          child: Text(_isSubmitting ? 'Saving…' : widget.submitLabel),
         ),
       ],
     );
@@ -707,10 +905,17 @@ class _NarrationPanel extends StatelessWidget {
 }
 
 class _CommentsSection extends StatelessWidget {
-  const _CommentsSection({required this.comments, required this.onAddComment});
+  const _CommentsSection({
+    required this.comments,
+    required this.onAddComment,
+    required this.onEditComment,
+    required this.onDeleteComment,
+  });
 
   final List<StoryComment> comments;
   final VoidCallback onAddComment;
+  final ValueChanged<StoryComment> onEditComment;
+  final ValueChanged<StoryComment> onDeleteComment;
 
   @override
   Widget build(BuildContext context) {
@@ -756,7 +961,30 @@ class _CommentsSection extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(comment.text),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: Text(comment.text)),
+                        PopupMenuButton<String>(
+                          key: const Key('comment-options'),
+                          tooltip: 'Comment options',
+                          onSelected: (action) {
+                            if (action == 'edit') onEditComment(comment);
+                            if (action == 'delete') onDeleteComment(comment);
+                          },
+                          itemBuilder: (context) => const [
+                            PopupMenuItem(
+                              value: 'edit',
+                              child: Text('Edit comment'),
+                            ),
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Text('Delete comment'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 7),
                     Text(
                       '${countCommentWords(comment.text)} / $maxCommentWords words',

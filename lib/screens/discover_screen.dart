@@ -237,6 +237,27 @@ class _FeaturedStoryCard extends StatelessWidget {
           ),
           child: Stack(
             children: [
+              if (safeHttpsImageUri(story.coverUrl) case final coverUri?)
+                Positioned.fill(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(26),
+                    child: Image.network(
+                      coverUri.toString(),
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+              if (safeHttpsImageUri(story.coverUrl) != null)
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(26),
+                      color: const Color(0xCC0D1A2C),
+                    ),
+                  ),
+                ),
               Positioned(
                 right: -25,
                 top: -38,
@@ -298,10 +319,12 @@ class _FeaturedStoryCard extends StatelessWidget {
                         story.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          height: 1.05,
+                        style: story.titleStyle.applyTo(
+                          theme.textTheme.headlineSmall?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            height: 1.05,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 7),

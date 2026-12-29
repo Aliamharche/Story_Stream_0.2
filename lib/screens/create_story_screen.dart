@@ -190,8 +190,10 @@ class _CreateStoryScreenState extends State<CreateStoryScreen> {
                               PopupMenuItem(
                                 value: style,
                                 child: Text(
-                                  _titleStyleLabel(style),
-                                  style: style.applyTo(theme.textTheme.bodyLarge),
+                                  storyTitleStyleLabel(style),
+                                  style: style.applyTo(
+                                    theme.textTheme.bodyLarge,
+                                  ),
                                 ),
                               ),
                           ],
@@ -441,7 +443,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen> {
               ),
               const SizedBox(height: 14),
               const PreviewNotice(
-                message: 'Drafts and published stories exist only in this app session and are never uploaded. The mock audio attachment is a label, not a playable file.',
+                message: 'Drafts and published stories are saved on this device only; they are not uploaded or public to other users. Cover image URLs are shown in this local preview only. The mock audio attachment is a label, not a playable file.',
               ),
             ],
           ),
@@ -488,11 +490,4 @@ class _StudioStat extends StatelessWidget {
       ),
     );
   }
-
-  String _titleStyleLabel(StoryTitleStyle style) => switch (style) {
-    StoryTitleStyle.balanced => 'Balanced',
-    StoryTitleStyle.literary => 'Literary serif',
-    StoryTitleStyle.bold => 'Bold',
-    StoryTitleStyle.elegant => 'Elegant italic',
-  };
 }

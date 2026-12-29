@@ -87,8 +87,10 @@ class _StoryCardState extends State<StoryCard> {
                     story.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    style: story.titleStyle.applyTo(
+                      Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(

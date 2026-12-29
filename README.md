@@ -41,15 +41,15 @@ The `StoryRepository` interface and `DemoStoryRepository` keep UI data access re
 - First launch has three steps: a product introduction, a scrollable privacy policy that must be accepted, and a mock sign-up/log-in page. The full policy remains available from Settings.
 - Onboarding completion and the accepted policy version are saved locally so the welcome flow does not repeat on every launch.
 - Discover/search by genre, featured and recommended stories, reading progress previews. Liked genres are ranked first with a simple, explainable local preference rule; this is not trained ML.
-- Reader with adjustable type size, line spacing, and night/paper/sepia palettes.
-- Like stories, leave a 1–5 personal rating, and add local comments capped at 300 whitespace-separated words per comment.
+- Reader with adjustable type size, line spacing, night/paper/sepia palettes, and a per-story HTTPS background image with contrast overlay and reset. The image URL is stored locally; failed image loads fall back to the reader palette.
+- Like stories, leave a 1–5 personal rating, and add, edit, or delete local comments capped at 300 whitespace-separated words per comment.
 - Generate and play real narration via the Python TTS API when configured and reachable. Story-attached audio URLs and mock attachments remain metadata only; they are not uploaded or played.
-- Create stories with a title, synopsis, category, text/audio/hybrid format, story content, and mock or HTTPS media references. Draft and published-preview stories are held in memory for the current app session only.
+- Create stories with a selectable title style, synopsis, category, text/audio/hybrid format, story content, and mock or HTTPS media references. Drafts and published-preview stories restore from local device preferences; cover image URLs and title styles are shown on cards and reader surfaces. These stories and image URLs remain local preview data and are not uploaded or public to other users.
 - Story cards and interaction panels use restrained `flutter_animate` transitions alongside Flutter's built-in focus, hover, and page animations.
 - Profile/history/creator dashboard previews and settings for light/dark mode, narration, creator notifications, and offline preferences.
 - Sign-up/log-in surfaces are mock-only and do not authenticate. Password input is obscured, cleared after submission, never sent, and never stored.
 
-Settings and preferences are held in memory only, except for onboarding completion and privacy-policy acceptance. Sample profile statistics and story progress are illustrative, not account data. Interaction keys are local to the current install and are not synced with other users or devices.
+Theme and reader typography preferences are held in memory only. Saved stories, likes, ratings, comments, and reader background image URLs are kept in device preferences. Sample profile statistics and story progress are illustrative, not account data. Local interactions are not synced with other users or devices.
 
 ## Security boundaries
 
