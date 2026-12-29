@@ -191,7 +191,9 @@ class _CreateStoryScreenState extends State<CreateStoryScreen> {
                                 value: style,
                                 child: Text(
                                   _titleStyleLabel(style),
-                                  style: style.applyTo(theme.textTheme.bodyLarge),
+                                  style: style.applyTo(
+                                    theme.textTheme.bodyLarge,
+                                  ),
                                 ),
                               ),
                           ],
