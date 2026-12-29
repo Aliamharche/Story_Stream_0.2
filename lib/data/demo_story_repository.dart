@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/story.dart';
 import 'story_repository.dart';
 
@@ -77,16 +81,52 @@ class DemoStoryRepository implements StoryRepository {
     ),
   ];
 
+  static const _savedStoriesKey = 'story_stream_saved_stories_v1';
   final List<Story> _userStories = [];
+  SharedPreferences? _preferences;
+  bool _isRestored = false;
 
   @override
   List<Story> get stories =>
       List.unmodifiable([..._userStories, ..._sampleStories]);
 
+  Future<void> restoreFrom(SharedPreferences preferences) async {
+    if (_isRestored) return;
+    _preferences = preferences;
+    final stored = preferences.getString(_savedStoriesKey);
+    if (stored != null) {
+      final decoded = jsonDecode(stored);
+      if (decoded is! List<dynamic>) {
+        throw const FormatException('Saved preview stories are invalid.');
+      }
+      _userStories
+        ..clear()
+        ..addAll(
+          decoded.map(
+            (item) => Story.fromJson(Map<String, dynamic>.from(item as Map)),
+          ),
+        );
+    }
+    _isRestored = true;
+  }
+
   @override
-  void addStory(Story story) {
-    _userStories.removeWhere((existing) => existing.id == story.id);
-    _userStories.insert(0, story);
+  Future<void> addStory(Story story) async {
+    final next = [
+      story,
+      ..._userStories.where((existing) => existing.id != story.id),
+    ];
+    final preferences = _preferences;
+    if (preferences != null &&
+        !await preferences.setString(
+          _savedStoriesKey,
+          jsonEncode(next.map((item) => item.toJson()).toList()),
+        )) {
+      throw StateError('Could not save your story to this device.');
+    }
+    _userStories
+      ..clear()
+      ..addAll(next);
   }
 
   @override

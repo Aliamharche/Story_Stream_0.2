@@ -1,4 +1,36 @@
+import 'package:flutter/material.dart';
+
 enum StoryFormat { text, audio, hybrid }
+
+enum StoryTitleStyle { balanced, literary, bold, elegant }
+
+extension StoryTitleStylePresentation on StoryTitleStyle {
+  TextStyle applyTo(TextStyle? base) {
+    final style = base ?? const TextStyle();
+    return switch (this) {
+      StoryTitleStyle.balanced => style.copyWith(
+        fontFamily: 'sans-serif',
+        letterSpacing: -0.3,
+      ),
+      StoryTitleStyle.literary => style.copyWith(
+        fontFamily: 'serif',
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.1,
+      ),
+      StoryTitleStyle.bold => style.copyWith(
+        fontFamily: 'sans-serif',
+        fontWeight: FontWeight.w900,
+        letterSpacing: -0.65,
+      ),
+      StoryTitleStyle.elegant => style.copyWith(
+        fontFamily: 'serif',
+        fontWeight: FontWeight.w500,
+        fontStyle: FontStyle.italic,
+        letterSpacing: 0.25,
+      ),
+    };
+  }
+}
 
 extension StoryFormatLabel on StoryFormat {
   String get label => switch (this) {
@@ -25,6 +57,7 @@ class Story {
     this.coverUrl,
     this.audioUrl,
     this.isDraft = false,
+    this.titleStyle = StoryTitleStyle.balanced,
   });
 
   final String id;
@@ -42,6 +75,48 @@ class Story {
   final String? coverUrl;
   final String? audioUrl;
   final bool isDraft;
+  final StoryTitleStyle titleStyle;
 
   String get durationLabel => '$minutes min';
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title,
+    'author': author,
+    'category': category,
+    'synopsis': synopsis,
+    'format': format.name,
+    'minutes': minutes,
+    'rating': rating,
+    'coverStyle': coverStyle,
+    'progress': progress,
+    'isFeatured': isFeatured,
+    'content': content,
+    'coverUrl': coverUrl,
+    'audioUrl': audioUrl,
+    'isDraft': isDraft,
+    'titleStyle': titleStyle.name,
+  };
+
+  factory Story.fromJson(Map<String, dynamic> json) => Story(
+    id: json['id'] as String,
+    title: json['title'] as String,
+    author: json['author'] as String,
+    category: json['category'] as String,
+    synopsis: json['synopsis'] as String,
+    format: StoryFormat.values.byName(json['format'] as String),
+    minutes: json['minutes'] as int,
+    rating: (json['rating'] as num).toDouble(),
+    coverStyle: json['coverStyle'] as int,
+    progress: (json['progress'] as num?)?.toDouble() ?? 0,
+    isFeatured: json['isFeatured'] as bool? ?? false,
+    content: json['content'] as String? ?? '',
+    coverUrl: json['coverUrl'] as String?,
+    audioUrl: json['audioUrl'] as String?,
+    isDraft: json['isDraft'] as bool? ?? false,
+    titleStyle: StoryTitleStyle.values.firstWhere(
+      (style) => style.name == json['titleStyle'],
+      orElse: () => StoryTitleStyle.balanced,
+    ),
+  );
 }

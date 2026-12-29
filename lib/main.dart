@@ -25,6 +25,9 @@ class _StoryStreamAppState extends State<StoryStreamApp> {
   final DemoStoryRepository _repository = DemoStoryRepository();
   late final Future<SharedPreferences> _preferences =
       SharedPreferences.getInstance();
+  late final Future<void> _storiesReady = _preferences.then(
+    _repository.restoreFrom,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -56,14 +59,34 @@ class _StoryStreamAppState extends State<StoryStreamApp> {
               },
             );
           }
-          return AppShell(
-            repository: _repository,
-            interactions: StoryInteractionStore(snapshot.data!),
-            isDark: _themeMode == ThemeMode.dark,
-            onThemeModeChanged: (isDark) {
-              setState(() {
-                _themeMode = isDark ? ThemeMode.dark : ThemeMode.light;
-              });
+          return FutureBuilder<void>(
+            future: _storiesReady,
+            builder: (context, storySnapshot) {
+              if (storySnapshot.hasError) {
+                return Scaffold(
+                  body: Center(
+                    child: Text(
+                      'Could not load saved preview stories: '
+                      '${storySnapshot.error}',
+                    ),
+                  ),
+                );
+              }
+              if (storySnapshot.connectionState != ConnectionState.done) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              return AppShell(
+                repository: _repository,
+                interactions: StoryInteractionStore(snapshot.data!),
+                isDark: _themeMode == ThemeMode.dark,
+                onThemeModeChanged: (isDark) {
+                  setState(() {
+                    _themeMode = isDark ? ThemeMode.dark : ThemeMode.light;
+                  });
+                },
+              );
             },
           );
         },
