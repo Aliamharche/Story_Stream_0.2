@@ -28,7 +28,7 @@ class StoryCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = _palettes[story.coverStyle % _palettes.length];
-    final coverUri = _safeCoverUri;
+    final coverUri = safeHttpsImageUri(story.coverUrl);
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: SizedBox(
@@ -88,10 +88,12 @@ class StoryCover extends StatelessWidget {
                       story.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        height: 1.05,
+                      style: story.titleStyle.applyTo(
+                        Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          height: 1.05,
+                        ),
                       ),
                     ),
                   ],
@@ -101,19 +103,6 @@ class StoryCover extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  Uri? get _safeCoverUri {
-    final value = story.coverUrl?.trim();
-    if (value == null || value.isEmpty) return null;
-    final uri = Uri.tryParse(value);
-    if (uri == null ||
-        uri.scheme != 'https' ||
-        uri.host.isEmpty ||
-        uri.userInfo.isNotEmpty) {
-      return null;
-    }
-    return uri;
   }
 
   Widget _gradientCover(List<Color> palette) {

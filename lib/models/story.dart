@@ -4,6 +4,26 @@ enum StoryFormat { text, audio, hybrid }
 
 enum StoryTitleStyle { balanced, literary, bold, elegant }
 
+String storyTitleStyleLabel(StoryTitleStyle style) => switch (style) {
+  StoryTitleStyle.balanced => 'Balanced',
+  StoryTitleStyle.literary => 'Literary serif',
+  StoryTitleStyle.bold => 'Bold',
+  StoryTitleStyle.elegant => 'Elegant italic',
+};
+
+Uri? safeHttpsImageUri(String? value) {
+  final normalized = value?.trim();
+  if (normalized == null || normalized.isEmpty) return null;
+  final uri = Uri.tryParse(normalized);
+  if (uri == null ||
+      uri.scheme != 'https' ||
+      uri.host.isEmpty ||
+      uri.userInfo.isNotEmpty) {
+    return null;
+  }
+  return uri;
+}
+
 extension StoryTitleStylePresentation on StoryTitleStyle {
   TextStyle applyTo(TextStyle? base) {
     final style = base ?? const TextStyle();

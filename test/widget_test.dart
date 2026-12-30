@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:story_stream/main.dart';
+import 'package:story_stream/widgets/story_cover.dart';
 
 Future<void> _pumpFirstLaunch(WidgetTester tester) async {
   SharedPreferences.setMockInitialValues({});
@@ -187,6 +188,10 @@ void main() {
       find.widgetWithText(TextFormField, 'Story title'),
       'Moonlit Draft',
     );
+    await tester.tap(find.byKey(const Key('story-title-style-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Literary serif'));
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Synopsis'),
       'A quiet mystery beneath a silver moon.',
@@ -194,6 +199,15 @@ void main() {
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Story content'),
       'The first paragraph begins beside the old station. A train had been expected at midnight.',
+    );
+    final coverUrlChoice = find.widgetWithText(ChoiceChip, 'Cover URL');
+    await tester.ensureVisible(coverUrlChoice);
+    await tester.pumpAndSettle();
+    await tester.tap(coverUrlChoice);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'HTTPS cover image URL'),
+      'https://example.test/moonlit-cover.jpg',
     );
     final saveDraft = find.text('Save draft');
     await tester.ensureVisible(saveDraft);
@@ -207,6 +221,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Moonlit Draft'), findsOneWidget);
     expect(find.text('DRAFT'), findsOneWidget);
+    final savedCover = tester.widget<StoryCover>(find.byType(StoryCover).first);
+    expect(savedCover.story.coverUrl, 'https://example.test/moonlit-cover.jpg');
+    expect(savedCover.story.titleStyle.name, 'literary');
   });
 
   testWidgets('publishes a mock story into discovery search', (tester) async {
